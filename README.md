@@ -18,11 +18,57 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 
 ### Supported Actions
 
+[make request](#action-make-request) - Call MalShare's api.php endpoint using the asset's API key.
+
+Set query_parameters to a JSON object or query string that includes the
+MalShare action and any action-specific parameters. <br>
 [test connectivity](#action-test-connectivity) - Validate the asset configuration for connectivity using supplied configuration. <br>
 [list hashes](#action-list-hashes) - List the MD5 hashes from the past 24 hours <br>
 [list urls](#action-list-urls) - List the sample sources from the past 24 hours <br>
 [get file info](#action-get-file-info) - Get the file details associated with a hash <br>
 [get file](#action-get-file) - Get the file associated with a hash
+
+## action: 'make request'
+
+Call MalShare's api.php endpoint using the asset's API key.
+
+Set query_parameters to a JSON object or query string that includes the
+MalShare action and any action-specific parameters.
+
+Type: **generic** <br>
+Read only: **False**
+
+'make request' action for the app. Used to handle arbitrary HTTP requests with the app's asset
+
+#### Action Parameters
+
+PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
+--------- | -------- | ----------- | ---- | --------
+**http_method** | required | The HTTP method to use for the request. | string | |
+**endpoint** | required | The endpoint to send the request to. | string | |
+**headers** | optional | The headers to send with the request (JSON object). An example is {'Content-Type': 'application/json'} | string | |
+**query_parameters** | optional | Parameters to append to the URL (JSON object or query string). An example is ?key=value&key2=value2 | string | |
+**body** | optional | The body to send with the request (JSON object). An example is {'key': 'value', 'key2': 'value2'} | string | |
+**timeout** | optional | The timeout for the request in seconds. | numeric | |
+**verify_ssl** | optional | Whether to verify the SSL certificate. Default is True. | boolean | |
+
+#### Action Output
+
+DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
+--------- | ---- | -------- | --------------
+action_result.status | string | | success failure |
+action_result.message | string | | |
+action_result.parameter.http_method | string | | |
+action_result.parameter.endpoint | string | | |
+action_result.parameter.headers | string | | |
+action_result.parameter.query_parameters | string | | |
+action_result.parameter.body | string | | |
+action_result.parameter.timeout | numeric | | |
+action_result.parameter.verify_ssl | boolean | | |
+action_result.data.\*.status_code | numeric | | 200 404 500 |
+action_result.data.\*.response_body | string | | {"key": "value"} |
+summary.total_objects | numeric | | 1 |
+summary.total_objects_successful | numeric | | 1 |
 
 ## action: 'test connectivity'
 
@@ -67,9 +113,8 @@ action_result.status | string | | success failure |
 action_result.message | string | | |
 action_result.parameter.file_type | string | | |
 action_result.data.\*.md5 | string | `md5` | 64584e3e6a53cf2b078f363575826c8b |
-action_result.data.\*.md5.md5 | string | `md5` | 8b61ca6d1254da43b8643d478acf485f |
-action_result.data.\*.md5.sha1 | string | `sha1` | 7d6f0f1f281bbc1446fcb8f42213c0d542557375 |
-action_result.data.\*.md5.sha256 | string | `sha256` | bdf3eac218cda881ec145d4b3c650fc26b5fe434dcefc971686819f85447f334 |
+action_result.data.\*.sha1 | string | `sha1` | 7d6f0f1f281bbc1446fcb8f42213c0d542557375 |
+action_result.data.\*.sha256 | string | `sha256` | bdf3eac218cda881ec145d4b3c650fc26b5fe434dcefc971686819f85447f334 |
 action_result.summary.hash_count | numeric | | 485 0 |
 summary.total_objects | numeric | | 1 |
 summary.total_objects_successful | numeric | | 1 |
@@ -146,9 +191,9 @@ DATA PATH | TYPE | CONTAINS | EXAMPLE VALUES
 action_result.status | string | | success failure |
 action_result.message | string | | |
 action_result.parameter.hash | string | `sha256` `sha1` `md5` | |
+action_result.data.\*.file_found | boolean | | True False |
 action_result.data.\*.vault_id | string | `sha1` `vault id` | db0680862044d6c60a410388c93955c2c757002f |
 action_result.data.\*.name | string | `md5` | c1736b814389cb6602329186c8181b35 |
-action_result.data.\*.\* | boolean | | False |
 action_result.summary.file_found | boolean | | True False |
 action_result.summary.vault_id | string | `sha1` `vault id` | 51fbcaba1f6832dae1d3b8060a874e71c52e93c8 |
 action_result.summary.name | string | `md5` | ec091d840d8e6e179804cf5a2ea81e58 |
