@@ -26,20 +26,21 @@ class ListHashesParams(Params):
 
 class ListHashesOutput(ActionOutput):
     md5: str | None = OutputField(
-        default=None,
         cef_types=["md5"],
-        example_values=["64584e3e6a53cf2b078f363575826c8b"],
+        example_values=["64584e3e6a53cf2b078f363575826c8b"],  # pragma: allowlist secret
         column_name="MD5",
     )
     sha1: str | None = OutputField(
-        default=None,
         cef_types=["sha1"],
-        example_values=["7d6f0f1f281bbc1446fcb8f42213c0d542557375"],
+        example_values=[
+            "7d6f0f1f281bbc1446fcb8f42213c0d542557375"  # pragma: allowlist secret
+        ],
     )
     sha256: str | None = OutputField(
-        default=None,
         cef_types=["sha256"],
-        example_values=["bdf3eac218cda881ec145d4b3c650fc26b5fe434dcefc971686819f85447f334"],
+        example_values=[
+            "bdf3eac218cda881ec145d4b3c650fc26b5fe434dcefc971686819f85447f334"  # pragma: allowlist secret
+        ],
     )
 
 
@@ -68,9 +69,7 @@ def list_hashes(
             # Normalize typed hashes to top-level fields supported by the SDK.
             values = entry.get("md5") if isinstance(entry.get("md5"), dict) else entry
             normalized = {
-                key: values[key]
-                for key in ("md5", "sha1", "sha256")
-                if key in values
+                key: values[key] for key in ("md5", "sha1", "sha256") if key in values
             }
             if not normalized:
                 raise ActionFailure("Could not process the hash list response")

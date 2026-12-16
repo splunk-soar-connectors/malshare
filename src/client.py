@@ -18,6 +18,7 @@ import requests
 
 
 BASE_URL = "https://malshare.com/api.php?"
+REQUEST_TIMEOUT_SECONDS = 30
 
 
 class MalshareError(Exception):
@@ -46,9 +47,14 @@ class _VisibleTextParser(HTMLParser):
 def request(action: str, api_key: str) -> requests.Response:
     """Call MalShare while keeping API-key-bearing URLs out of errors."""
     try:
-        return requests.get(f"{BASE_URL}api_key={api_key}&action={action}")
+        return requests.get(
+            f"{BASE_URL}api_key={api_key}&action={action}",
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
     except Exception as error:
-        raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
+        raise MalshareError(
+            f"Error connecting to server: {type(error).__name__}"
+        ) from None
 
 
 def request_api(
@@ -72,12 +78,17 @@ def request_api(
             verify=verify_ssl,
         )
     except requests.RequestException as error:
-        raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
+        raise MalshareError(
+            f"Error connecting to server: {type(error).__name__}"
+        ) from None
 
 
 def parse_response(response: requests.Response, action: str) -> object:
     if response.status_code == 200:
-        if action.startswith(("details&hash=", "getfile&hash=")) and "sample not found by hash" in response.text.lower():
+        if (
+            action.startswith(("details&hash=", "getfile&hash="))
+            and "sample not found by hash" in response.text.lower()
+        ):
             return None
         if action.startswith("getfile&hash="):
             return response.content
@@ -86,7 +97,9 @@ def parse_response(response: requests.Response, action: str) -> object:
                 try:
                     return json.loads(response.text)
                 except json.JSONDecodeError:
-                    raise MalshareError("Could not decode the response from MalShare") from None
+                    raise MalshareError(
+                        "Could not decode the response from MalShare"
+                    ) from None
             entries = response.text.split()
             if entries and len(entries[0]) == 32:
                 return entries
@@ -95,12 +108,13 @@ def parse_response(response: requests.Response, action: str) -> object:
             if action == "getsourcesraw":
                 return []
             return {}
-        if action.startswith("details&hash="):
-            if response.text[:1] in {"{", "["}:
-                try:
-                    return json.loads(response.text)
-                except json.JSONDecodeError:
-                    raise MalshareError("Could not decode the response from MalShare") from None
+        if action.startswith("details&hash=") and response.text[:1] in {"{", "["}:
+            try:
+                return json.loads(response.text)
+            except json.JSONDecodeError:
+                raise MalshareError(
+                    "Could not decode the response from MalShare"
+                ) from None
         if action == "getsourcesraw":
             if not response.text:
                 return []
@@ -120,7 +134,9 @@ def parse_response(response: requests.Response, action: str) -> object:
         except Exception:
             error_text = "Cannot parse error details"
         error_text = error_text.replace("{", "{{").replace("}", "}}")
-        raise MalshareError(f"Status Code: {response.status_code}. Data from server:\n{error_text}\n")
+        raise MalshareError(
+            f"Status Code: {response.status_code}. Data from server:\n{error_text}\n"
+        )
 
     if not response.text:
         if response.status_code == 200:

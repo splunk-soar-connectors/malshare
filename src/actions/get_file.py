@@ -37,21 +37,29 @@ class GetFileParams(Params):
 class GetFileOutput(ActionOutput):
     file_found: bool = OutputField(example_values=[True, False])
     vault_id: str | None = OutputField(
-        default=None,
         cef_types=["sha1", "vault id"],
-        example_values=["db0680862044d6c60a410388c93955c2c757002f"],
+        example_values=[
+            "db0680862044d6c60a410388c93955c2c757002f"  # pragma: allowlist secret
+        ],
     )
     name: str | None = OutputField(
-        default=None, cef_types=["md5"], example_values=["c1736b814389cb6602329186c8181b35"]
+        cef_types=["md5"],
+        example_values=["c1736b814389cb6602329186c8181b35"],  # pragma: allowlist secret
     )
 
 
 class GetFileSummary(PermissiveActionOutput):
     file_found: bool = OutputField(example_values=[True, False])
     vault_id: str | None = OutputField(
-        cef_types=["sha1", "vault id"], example_values=["51fbcaba1f6832dae1d3b8060a874e71c52e93c8"]
+        cef_types=["sha1", "vault id"],
+        example_values=[
+            "51fbcaba1f6832dae1d3b8060a874e71c52e93c8"  # pragma: allowlist secret
+        ],
     )
-    name: str | None = OutputField(cef_types=["md5"], example_values=["ec091d840d8e6e179804cf5a2ea81e58"])
+    name: str | None = OutputField(
+        cef_types=["md5"],
+        example_values=["ec091d840d8e6e179804cf5a2ea81e58"],  # pragma: allowlist secret
+    )
 
 
 def _sample_matches_hash(content: bytes, sample_hash: str) -> bool:
@@ -76,7 +84,9 @@ def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOu
     if not isinstance(content, bytes):
         raise ActionFailure("Could not process the downloaded sample")
     if not _sample_matches_hash(content, params.hash):
-        raise ActionFailure("Downloaded content does not match the requested sample hash")
+        raise ActionFailure(
+            "Downloaded content does not match the requested sample hash"
+        )
 
     try:
         vault_id = soar.vault.create_attachment(
@@ -87,5 +97,7 @@ def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOu
     except Exception:
         raise ActionFailure("Unable to add downloaded file to the SOAR vault") from None
 
-    soar.set_summary(GetFileSummary(file_found=True, vault_id=vault_id, name=params.hash))
+    soar.set_summary(
+        GetFileSummary(file_found=True, vault_id=vault_id, name=params.hash)
+    )
     return GetFileOutput(file_found=True, vault_id=vault_id, name=params.hash)
