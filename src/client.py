@@ -51,6 +51,30 @@ def request(action: str, api_key: str) -> requests.Response:
         raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
 
 
+def request_api(
+    method: str,
+    api_key: str,
+    query_parameters: list[tuple[str, object]],
+    headers: dict[str, str],
+    body: str | None,
+    timeout: int,
+    verify_ssl: bool,
+) -> requests.Response:
+    """Call the MalShare API endpoint with sanitized transport failures."""
+    try:
+        return requests.request(
+            method,
+            BASE_URL.rstrip("?"),
+            params=[("api_key", api_key), *query_parameters],
+            headers=headers,
+            data=body,
+            timeout=timeout,
+            verify=verify_ssl,
+        )
+    except requests.RequestException as error:
+        raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
+
+
 def parse_response(response: requests.Response, action: str) -> object:
     if response.status_code == 200:
         if action.startswith(("details&hash=", "getfile&hash=")) and "sample not found by hash" in response.text.lower():
