@@ -7,6 +7,8 @@ requires-python = ">=3.13, <3.16, !=3.14.*"
 authors = [
 ]
 dependencies = [
+    "pydantic>=2,<3",
+    "requests>=2.32.0,<3",
     "splunk-soar-sdk==10.1.0",
 ]
 
@@ -19,7 +21,7 @@ main_module = "src.app:app"
 dev = [
     "coverage>=7.6.7,<8",
     "mypy>=1.2.0,<2",
-    "pre-commit>=4.2.0,<5",
+    "pre-commit>=4.5.0,<5",
     "pytest>=7.4.2,<8",
     "pytest-mock>=3.14.0,<4",
     "pytest-watch>=4.2.0,<5",
