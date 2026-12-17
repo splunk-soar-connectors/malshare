@@ -11,12 +11,14 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from soar_sdk.abstract import SOARClient
 from soar_sdk.exceptions import ActionFailure
 
-from .client import MalshareError, parse_response, request
+from ..asset import Asset
+from ..client import MalshareError, parse_response, request
 
 
-def test_connectivity(api_key: str) -> None:
+def _check_connectivity(api_key: str) -> None:
     try:
         response = request("getlistraw", api_key)
         entries = parse_response(response, "getlistraw")
@@ -25,3 +27,8 @@ def test_connectivity(api_key: str) -> None:
 
     if not isinstance(entries, list) or not entries or len(entries[0]) != 32:
         raise ActionFailure("Did not receive expected hash list")
+
+
+def test_connectivity(soar: SOARClient, asset: Asset) -> None:
+    """Validate the asset configuration for connectivity using supplied configuration."""
+    _check_connectivity(asset.api_key)

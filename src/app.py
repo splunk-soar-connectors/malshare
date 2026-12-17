@@ -11,13 +11,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from soar_sdk.abstract import SOARClient
 from soar_sdk.app import App
 
 from .actions import register_actions
 from .asset import Asset
-from .make_request import make_request
-from .test_connectivity import test_connectivity as check_connectivity
 
 
 def create_app() -> App:
@@ -35,13 +32,6 @@ def create_app() -> App:
         encrypt_ingest_state=True,
         asset_cls=Asset,
     )
-
-    app.make_request()(make_request)
-
-    @app.test_connectivity()
-    def test_connectivity(soar: SOARClient, asset: Asset) -> None:
-        """Validate the asset configuration for connectivity using supplied configuration."""
-        check_connectivity(asset.api_key)
 
     return register_actions(app)
 

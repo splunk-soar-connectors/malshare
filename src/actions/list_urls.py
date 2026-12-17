@@ -39,6 +39,7 @@ class ListUrlsSummary(ActionOutput):
 def list_urls(
     params: ListUrlsParams, soar: SOARClient, asset: Asset
 ) -> list[ListUrlsOutput]:
+    soar.set_message("")
     try:
         response = request("getsourcesraw", asset.api_key)
         entries = parse_response(response, "getsourcesraw")

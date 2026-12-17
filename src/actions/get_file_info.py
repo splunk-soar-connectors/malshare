@@ -72,6 +72,7 @@ class GetFileInfoSummary(ActionOutput):
 def get_file_info(
     params: GetFileInfoParams, soar: SOARClient, asset: Asset
 ) -> list[GetFileInfoOutput]:
+    soar.set_message("")
     try:
         response = request(f"details&hash={params.hash}", asset.api_key)
         details = parse_response(response, f"details&hash={params.hash}")

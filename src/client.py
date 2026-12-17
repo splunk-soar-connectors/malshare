@@ -107,7 +107,8 @@ def parse_response(response: requests.Response, action: str) -> object:
         if not response.text:
             if action == "getsourcesraw":
                 return []
-            return {}
+            if "html" not in response.headers.get("Content-Type", "").lower():
+                return {}
         if action.startswith("details&hash=") and response.text[:1] in {"{", "["}:
             try:
                 return json.loads(response.text)

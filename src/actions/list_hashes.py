@@ -51,6 +51,7 @@ class ListHashesSummary(ActionOutput):
 def list_hashes(
     params: ListHashesParams, soar: SOARClient, asset: Asset
 ) -> list[ListHashesOutput]:
+    soar.set_message("")
     action = f"type&type={params.file_type}" if params.file_type else "getlistraw"
     try:
         response = request(action, asset.api_key)

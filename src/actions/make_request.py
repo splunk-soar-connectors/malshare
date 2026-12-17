@@ -18,8 +18,8 @@ from soar_sdk.action_results import MakeRequestOutput
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import MakeRequestParams
 
-from .asset import Asset
-from .client import MalshareError, request_api
+from ..asset import Asset
+from ..client import MalshareError, request_api
 
 
 def _parse_headers(headers: str | None) -> dict[str, str]:
