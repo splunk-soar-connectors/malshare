@@ -29,30 +29,39 @@ class GetFileInfoParams(Params):
 
 
 class GetFileInfoOutput(PermissiveActionOutput):
+    MD5: str = OutputField(
+        cef_types=["md5"],
+        example_values=["637015ee34d7a22de65b9eb24ed75105"],  # pragma: allowlist secret
+        column_name="MD5",
+    )
     SHA1: str = OutputField(
         cef_types=["sha1"],
         example_values=[
             "a4a0a781622de17cb20c4982d5e24efd674627d9"  # pragma: allowlist secret
         ],
-    )
-    SOURCES: str = OutputField(
-        cef_types=["file name", "url"], example_values=["http://top-rank.eu/dll.exe"]
-    )
-    F_TYPE: str = OutputField(example_values=["PE32"])
-    SSDEEP: str = OutputField(
-        example_values=[
-            "768:CnIhn202izqt/rngcsP2u5BFs7PEA+NTIbBdz/7+0g8YaAAaiOIEOf3yb1f:Cni2ezMsums4A+NTs1Fq0a2ywf3c1f"
-        ]
+        column_name="SHA1",
     )
     SHA256: str = OutputField(
         cef_types=["sha256"],
         example_values=[
             "dd598071d081d02bde1aadf7fcadd59c78e30a8307b552da8f6cce6c5c39fa78"  # pragma: allowlist secret
         ],
+        column_name="SHA256",
     )
-    MD5: str = OutputField(
-        cef_types=["md5"],
-        example_values=["637015ee34d7a22de65b9eb24ed75105"],  # pragma: allowlist secret
+    SSDEEP: str = OutputField(
+        example_values=[
+            "768:CnIhn202izqt/rngcsP2u5BFs7PEA+NTIbBdz/7+0g8YaAAaiOIEOf3yb1f:Cni2ezMsums4A+NTs1Fq0a2ywf3c1f"
+        ],
+        column_name="SSDEEP",
+    )
+    F_TYPE: str = OutputField(
+        example_values=["PE32"],
+        column_name="FILE TYPE",
+    )
+    SOURCES: str = OutputField(
+        cef_types=["file name", "url"],
+        example_values=["http://top-rank.eu/dll.exe"],
+        column_name="SOURCE",
     )
 
 

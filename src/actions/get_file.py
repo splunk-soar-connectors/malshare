@@ -36,15 +36,17 @@ class GetFileParams(Params):
 
 class GetFileOutput(ActionOutput):
     file_found: bool = OutputField(example_values=[True, False])
+    name: str | None = OutputField(
+        cef_types=["md5"],
+        example_values=["c1736b814389cb6602329186c8181b35"],  # pragma: allowlist secret
+        column_name="HASH",
+    )
     vault_id: str | None = OutputField(
         cef_types=["sha1", "vault id"],
         example_values=[
             "db0680862044d6c60a410388c93955c2c757002f"  # pragma: allowlist secret
         ],
-    )
-    name: str | None = OutputField(
-        cef_types=["md5"],
-        example_values=["c1736b814389cb6602329186c8181b35"],  # pragma: allowlist secret
+        column_name="VAULT ID",
     )
 
 
