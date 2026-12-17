@@ -25,14 +25,24 @@ def _check_connectivity(api_key: str) -> None:
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    if not isinstance(entries, list) or not entries or len(entries[0]) != 32:
+    content_type = response.headers.get("Content-Type", "unknown")
+    is_html_response = "html" in content_type.lower()
+    first_entry_length = (
+        len(entries[0]) if isinstance(entries, list) and entries else None
+    )
+
+    if (
+        not isinstance(entries, list)
+        or not entries
+        or first_entry_length != 32
+        or is_html_response
+    ):
         entry_count = len(entries) if isinstance(entries, list) else 0
         invalid_md5_entries = (
             sum(not is_md5_hash(entry) for entry in entries)
             if isinstance(entries, list)
             else None
         )
-        content_type = response.headers.get("Content-Type", "unknown")
         content_type = content_type.split(";", maxsplit=1)[0].strip()
         content_type = (
             content_type.replace("\r", " ").replace("\n", " ")[:80] or "unknown"
@@ -40,7 +50,8 @@ def _check_connectivity(api_key: str) -> None:
         raise ActionFailure(
             "Did not receive expected hash list "
             f"(HTTP {response.status_code}; content type={content_type}; "
-            f"entries={entry_count}; invalid MD5 entries={invalid_md5_entries})"
+            f"entries={entry_count}; first entry length={first_entry_length}; "
+            f"invalid MD5 entries={invalid_md5_entries})"
         )
 
 
