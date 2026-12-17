@@ -86,7 +86,7 @@ def request_api(
 def parse_response(response: requests.Response, action: str) -> object:
     if response.status_code == 200:
         if (
-            action.startswith(("details&hash=", "getfile&hash="))
+            action.startswith("details&hash=")
             and "sample not found by hash" in response.text.lower()
         ):
             return None

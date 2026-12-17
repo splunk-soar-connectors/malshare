@@ -98,6 +98,10 @@ def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOu
     if not isinstance(content, bytes):
         raise ActionFailure("Could not process the downloaded sample")
     if not _sample_matches_hash(content, params.hash):
+        if "sample not found by hash" in response.text.lower():
+            soar.set_summary(GetFileSummary(file_found=False))
+            soar.set_message("Sample not found by hash")
+            return GetFileOutput(file_found=False, name=params.hash)
         raise ActionFailure(
             "Downloaded content does not match the requested sample hash"
         )
