@@ -25,11 +25,7 @@ def _check_connectivity(api_key: str) -> None:
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    if (
-        not isinstance(entries, list)
-        or not entries
-        or not all(is_md5_hash(entry) for entry in entries)
-    ):
+    if not isinstance(entries, list) or not entries or len(entries[0]) != 32:
         entry_count = len(entries) if isinstance(entries, list) else 0
         invalid_md5_entries = (
             sum(not is_md5_hash(entry) for entry in entries)
