@@ -26,17 +26,11 @@ def _check_connectivity(api_key: str) -> None:
         raise ActionFailure(str(error)) from None
 
     content_type = response.headers.get("Content-Type", "unknown")
-    is_html_response = "html" in content_type.lower()
     first_entry_length = (
         len(entries[0]) if isinstance(entries, list) and entries else None
     )
 
-    if (
-        not isinstance(entries, list)
-        or not entries
-        or first_entry_length != 32
-        or is_html_response
-    ):
+    if not isinstance(entries, list) or not entries or first_entry_length != 32:
         entry_count = len(entries) if isinstance(entries, list) else 0
         invalid_md5_entries = (
             sum(not is_md5_hash(entry) for entry in entries)
