@@ -30,7 +30,22 @@ def _check_connectivity(api_key: str) -> None:
         or not entries
         or not all(is_md5_hash(entry) for entry in entries)
     ):
-        raise ActionFailure("Did not receive expected hash list")
+        entry_count = len(entries) if isinstance(entries, list) else 0
+        invalid_md5_entries = (
+            sum(not is_md5_hash(entry) for entry in entries)
+            if isinstance(entries, list)
+            else None
+        )
+        content_type = response.headers.get("Content-Type", "unknown")
+        content_type = content_type.split(";", maxsplit=1)[0].strip()
+        content_type = (
+            content_type.replace("\r", " ").replace("\n", " ")[:80] or "unknown"
+        )
+        raise ActionFailure(
+            "Did not receive expected hash list "
+            f"(HTTP {response.status_code}; content type={content_type}; "
+            f"entries={entry_count}; invalid MD5 entries={invalid_md5_entries})"
+        )
 
 
 def test_connectivity(soar: SOARClient, asset: Asset) -> None:
