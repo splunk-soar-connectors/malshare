@@ -14,12 +14,24 @@
 import json
 from urllib.parse import parse_qsl
 
+from pydantic import model_validator  # pylint: disable=no-name-in-module
 from soar_sdk.action_results import MakeRequestOutput
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import MakeRequestParams
 
 from ..asset import Asset
 from ..client import MalshareError, request_api
+
+_ALLOWED_HTTP_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
+
+
+class MalshareMakeRequestParams(MakeRequestParams):
+    @model_validator(mode="before")
+    @classmethod
+    def reject_boolean_timeout(cls, values: object) -> object:
+        if isinstance(values, dict) and isinstance(values.get("timeout"), bool):
+            raise ValueError("Timeout must be a positive integer")
+        return values
 
 
 def _parse_headers(headers: str | None) -> dict[str, str]:
@@ -64,12 +76,12 @@ def _parse_query_parameters(query_parameters: str | None) -> list[tuple[str, obj
     if any(key.casefold() == "api_key" for key, _ in parameters):
         raise ActionFailure("The API key is supplied by the MalShare asset")
     actions = [value for key, value in parameters if key == "action"]
-    if len(actions) != 1 or not isinstance(actions[0], str) or not actions[0]:
+    if len(actions) != 1 or not isinstance(actions[0], str) or not actions[0].strip():
         raise ActionFailure("Query parameters must include exactly one MalShare action")
     return parameters
 
 
-def make_request(params: MakeRequestParams, asset: Asset) -> MakeRequestOutput:
+def make_request(params: MalshareMakeRequestParams, asset: Asset) -> MakeRequestOutput:
     """Call MalShare's api.php endpoint using the asset's API key.
 
     Set query_parameters to a JSON object or query string that includes the
@@ -77,6 +89,8 @@ def make_request(params: MakeRequestParams, asset: Asset) -> MakeRequestOutput:
     """
     if params.endpoint not in {"api.php", "/api.php"}:
         raise ActionFailure("Only the MalShare api.php endpoint is supported")
+    if params.http_method not in _ALLOWED_HTTP_METHODS:
+        raise ActionFailure("HTTP method must be one of the supported methods")
 
     timeout = params.timeout if params.timeout is not None else 30
     if isinstance(timeout, bool) or timeout <= 0:

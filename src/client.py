@@ -44,11 +44,20 @@ class _VisibleTextParser(HTMLParser):
             self.parts.append(data)
 
 
-def request(action: str, api_key: str) -> requests.Response:
+def request(
+    action: str,
+    api_key: str,
+    query_parameters: list[tuple[str, str]] | None = None,
+) -> requests.Response:
     """Call MalShare while keeping API-key-bearing URLs out of errors."""
     try:
         return requests.get(
-            f"{BASE_URL}api_key={api_key}&action={action}",
+            BASE_URL.rstrip("?"),
+            params=[
+                ("api_key", api_key),
+                ("action", action),
+                *(query_parameters or []),
+            ],
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
     except Exception as error:
@@ -85,15 +94,12 @@ def request_api(
 
 def parse_response(response: requests.Response, action: str) -> object:
     if response.status_code == 200:
-        if (
-            action.startswith("details&hash=")
-            and "sample not found by hash" in response.text.lower()
-        ):
+        if action == "details" and "sample not found by hash" in response.text.lower():
             return None
-        if action.startswith("getfile&hash="):
+        if action == "getfile":
             return response.content
-        if action == "getlistraw" or action.startswith("type&"):
-            if action.startswith("type&") and response.text[:1] in {"{", "["}:
+        if action in {"getlistraw", "type"}:
+            if action == "type" and response.text[:1] in {"{", "["}:
                 try:
                     return json.loads(response.text)
                 except json.JSONDecodeError:
@@ -101,15 +107,15 @@ def parse_response(response: requests.Response, action: str) -> object:
                         "Could not decode the response from MalShare"
                     ) from None
             entries = response.text.split()
-            if entries and len(entries[0]) == 32:
+            if entries:
                 return entries
-            raise MalshareError(f"Did not receive expected hash list: {response.text}")
+            raise MalshareError("Did not receive the expected MD5 hash list")
         if not response.text:
             if action == "getsourcesraw":
                 return []
             if "html" not in response.headers.get("Content-Type", "").lower():
                 return {}
-        if action.startswith("details&hash=") and response.text[:1] in {"{", "["}:
+        if action == "details" and response.text[:1] in {"{", "["}:
             try:
                 return json.loads(response.text)
             except json.JSONDecodeError:
@@ -147,4 +153,12 @@ def parse_response(response: requests.Response, action: str) -> object:
     safe_text = response.text.replace("{", "{{").replace("}", "}}")
     raise MalshareError(
         f"Can't process response from server. Status Code: {response.status_code} Data from server: {safe_text}"
+    )
+
+
+def is_md5_hash(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 32
+        and all(character in "0123456789abcdefABCDEF" for character in value)
     )

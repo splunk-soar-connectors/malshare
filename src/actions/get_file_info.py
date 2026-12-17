@@ -74,8 +74,8 @@ def get_file_info(
 ) -> list[GetFileInfoOutput]:
     soar.set_message("")
     try:
-        response = request(f"details&hash={params.hash}", asset.api_key)
-        details = parse_response(response, f"details&hash={params.hash}")
+        response = request("details", asset.api_key, [("hash", params.hash)])
+        details = parse_response(response, "details")
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 

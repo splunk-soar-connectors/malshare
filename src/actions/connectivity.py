@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.exceptions import ActionFailure
 
 from ..asset import Asset
-from ..client import MalshareError, parse_response, request
+from ..client import MalshareError, is_md5_hash, parse_response, request
 
 
 def _check_connectivity(api_key: str) -> None:
@@ -25,7 +25,11 @@ def _check_connectivity(api_key: str) -> None:
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    if not isinstance(entries, list) or not entries or len(entries[0]) != 32:
+    if (
+        not isinstance(entries, list)
+        or not entries
+        or not all(is_md5_hash(entry) for entry in entries)
+    ):
         raise ActionFailure("Did not receive expected hash list")
 
 

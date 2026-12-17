@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from pydantic import ValidationError
 from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import ActionOutput, OutputField
 from soar_sdk.exceptions import ActionFailure
@@ -18,6 +19,8 @@ from soar_sdk.params import Param, Params
 
 from ..asset import Asset
 from ..client import MalshareError, parse_response, request
+
+_HASH_LENGTHS = {"md5": 32, "sha1": 40, "sha256": 64}
 
 
 class ListHashesParams(Params):
@@ -52,33 +55,48 @@ def list_hashes(
     params: ListHashesParams, soar: SOARClient, asset: Asset
 ) -> list[ListHashesOutput]:
     soar.set_message("")
-    action = f"type&type={params.file_type}" if params.file_type else "getlistraw"
+    action = "type" if params.file_type else "getlistraw"
+    query_parameters = [("type", params.file_type)] if params.file_type else None
     try:
-        response = request(action, asset.api_key)
+        response = request(action, asset.api_key, query_parameters)
         entries = parse_response(response, action)
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    if not isinstance(entries, (list, dict)):
+    if not isinstance(entries, list):
         raise ActionFailure("Could not process the hash list response")
     output = []
+    invalid_count = 0
     for entry in entries:
         if isinstance(entry, str):
-            output.append(ListHashesOutput(md5=entry))
-            continue
-        if isinstance(entry, dict):
+            normalized = {"md5": entry}
+        elif isinstance(entry, dict):
             # Normalize typed hashes to top-level fields supported by the SDK.
-            values = entry.get("md5") if isinstance(entry.get("md5"), dict) else entry
-            normalized = {
-                key: values[key] for key in ("md5", "sha1", "sha256") if key in values
-            }
-            if not normalized:
-                raise ActionFailure("Could not process the hash list response")
-            output.append(ListHashesOutput(**normalized))
+            nested_hashes = entry.get("md5")
+            values = (
+                {**entry, **nested_hashes} if isinstance(nested_hashes, dict) else entry
+            )
+            normalized = {key: values[key] for key in _HASH_LENGTHS if key in values}
+        else:
+            invalid_count += 1
             continue
-        raise ActionFailure("Could not process the hash list response")
+
+        if not normalized or any(
+            not isinstance(value, str)
+            or len(value) != _HASH_LENGTHS[key]
+            or any(character not in "0123456789abcdefABCDEF" for character in value)
+            for key, value in normalized.items()
+        ):
+            invalid_count += 1
+            continue
+        try:
+            output.append(ListHashesOutput(**normalized))
+        except ValidationError:
+            invalid_count += 1
     count = len(output)
     soar.set_summary(ListHashesSummary(hash_count=count))
-    if not count:
+    if invalid_count:
+        soar.set_message(f"Skipped {invalid_count} malformed hash row(s)")
+    elif not count:
         soar.set_message("No hashes processed from hash list")
     return output

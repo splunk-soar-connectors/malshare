@@ -86,8 +86,8 @@ def _safe_vault_error_detail(error: Exception, api_key: str, sample_hash: str) -
 def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOutput:
     soar.set_message("")
     try:
-        response = request(f"getfile&hash={params.hash}", asset.api_key)
-        content = parse_response(response, f"getfile&hash={params.hash}")
+        response = request("getfile", asset.api_key, [("hash", params.hash)])
+        content = parse_response(response, "getfile")
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
