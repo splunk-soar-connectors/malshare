@@ -23,6 +23,7 @@ from ..asset import Asset
 from ..client import MalshareError, request_api
 
 _ALLOWED_HTTP_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
+_ACTION_REQUIRED = "Query parameters must include exactly one MalShare action"
 
 
 class MalshareMakeRequestParams(MakeRequestParams):
@@ -49,13 +50,21 @@ def _parse_headers(headers: str | None) -> dict[str, str]:
     return parsed
 
 
-def _parse_query_parameters(query_parameters: str | None) -> list[tuple[str, object]]:
-    if not query_parameters:
-        return []
+def _query_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    # Reject duplicate action keys before the JSON decoder collapses them.
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key == "action" and key in result:
+            raise ActionFailure(_ACTION_REQUIRED)
+        result[key] = value
+    return result
 
-    if query_parameters.lstrip().startswith(("{", "[")):
+
+def _parse_query_parameters(query_parameters: str | None) -> list[tuple[str, object]]:
+    query = query_parameters or ""
+    if query.lstrip().startswith(("{", "[")):
         try:
-            parsed = json.loads(query_parameters)
+            parsed = json.loads(query, object_pairs_hook=_query_object)
         except json.JSONDecodeError:
             raise ActionFailure("Invalid JSON query parameters") from None
         if not isinstance(parsed, dict):
@@ -65,19 +74,21 @@ def _parse_query_parameters(query_parameters: str | None) -> list[tuple[str, obj
             if not isinstance(key, str) or not key or isinstance(value, dict):
                 raise ActionFailure("Query parameters must contain scalar values")
             if isinstance(value, list):
+                if key == "action" and len(value) != 1:
+                    raise ActionFailure(_ACTION_REQUIRED)
                 if any(isinstance(item, (dict, list)) for item in value):
                     raise ActionFailure("Query parameters must contain scalar values")
                 parameters.extend((key, item) for item in value if item is not None)
             elif value is not None:
                 parameters.append((key, value))
     else:
-        parameters = parse_qsl(query_parameters.lstrip("?"), keep_blank_values=True)
+        parameters = parse_qsl(query.lstrip("?"), keep_blank_values=True)
 
     if any(key.casefold() == "api_key" for key, _ in parameters):
         raise ActionFailure("The API key is supplied by the MalShare asset")
     actions = [value for key, value in parameters if key == "action"]
     if len(actions) != 1 or not isinstance(actions[0], str) or not actions[0].strip():
-        raise ActionFailure("Query parameters must include exactly one MalShare action")
+        raise ActionFailure(_ACTION_REQUIRED)
     return parameters
 
 
