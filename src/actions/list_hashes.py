@@ -18,7 +18,13 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..asset import Asset
-from ..client import MalshareError, parse_response, request
+from ..client import (
+    MalshareError,
+    is_hex_digest,
+    parse_raw_hash_list,
+    parse_response,
+    request,
+)
 
 _HASH_LENGTHS = {"md5": 32, "sha1": 40, "sha256": 64}
 
@@ -51,18 +57,7 @@ class ListHashesSummary(ActionOutput):
     hash_count: int = OutputField(example_values=[485, 0])
 
 
-def list_hashes(
-    params: ListHashesParams, soar: SOARClient, asset: Asset
-) -> list[ListHashesOutput]:
-    soar.set_message("")
-    action = "type" if params.file_type else "getlistraw"
-    query_parameters = [("type", params.file_type)] if params.file_type else None
-    try:
-        response = request(action, asset.api_key, query_parameters)
-        entries = parse_response(response, action)
-    except MalshareError as error:
-        raise ActionFailure(str(error)) from None
-
+def _parse_filtered_entries(entries: object) -> tuple[list[ListHashesOutput], int]:
     if not isinstance(entries, list):
         raise ActionFailure("Could not process the hash list response")
     output = []
@@ -82,9 +77,7 @@ def list_hashes(
             continue
 
         if not normalized or any(
-            not isinstance(value, str)
-            or len(value) != _HASH_LENGTHS[key]
-            or any(character not in "0123456789abcdefABCDEF" for character in value)
+            not is_hex_digest(value, _HASH_LENGTHS[key])
             for key, value in normalized.items()
         ):
             invalid_count += 1
@@ -93,6 +86,28 @@ def list_hashes(
             output.append(ListHashesOutput(**normalized))
         except ValidationError:
             invalid_count += 1
+    return output, invalid_count
+
+
+def list_hashes(
+    params: ListHashesParams, soar: SOARClient, asset: Asset
+) -> list[ListHashesOutput]:
+    soar.set_message("")
+    try:
+        if params.file_type:
+            response = request("type", asset.api_key, [("type", params.file_type)])
+            output, invalid_count = _parse_filtered_entries(
+                parse_response(response, "type")
+            )
+        else:
+            response = request("getlistraw", asset.api_key)
+            hashes, invalid_count = parse_raw_hash_list(
+                response.text, status_code=response.status_code
+            )
+            output = [ListHashesOutput(md5=md5) for md5 in hashes]
+    except MalshareError as error:
+        raise ActionFailure(str(error)) from None
+
     count = len(output)
     soar.set_summary(ListHashesSummary(hash_count=count))
     if invalid_count:

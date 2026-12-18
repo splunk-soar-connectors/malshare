@@ -15,37 +15,22 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.exceptions import ActionFailure
 
 from ..asset import Asset
-from ..client import MalshareError, is_md5_hash, parse_response, request
+from ..client import MalshareError, parse_raw_hash_list, request
 
 
 def _check_connectivity(api_key: str) -> None:
     try:
         response = request("getlistraw", api_key)
-        entries = parse_response(response, "getlistraw")
+        hashes, malformed_rows = parse_raw_hash_list(
+            response.text, status_code=response.status_code
+        )
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    content_type = response.headers.get("Content-Type", "unknown")
-    first_entry_length = (
-        len(entries[0]) if isinstance(entries, list) and entries else None
-    )
-
-    if not isinstance(entries, list) or not entries or first_entry_length != 32:
-        entry_count = len(entries) if isinstance(entries, list) else 0
-        invalid_md5_entries = (
-            sum(not is_md5_hash(entry) for entry in entries)
-            if isinstance(entries, list)
-            else None
-        )
-        content_type = content_type.split(";", maxsplit=1)[0].strip()
-        content_type = (
-            content_type.replace("\r", " ").replace("\n", " ")[:80] or "unknown"
-        )
+    if malformed_rows:
         raise ActionFailure(
             "Did not receive expected hash list "
-            f"(HTTP {response.status_code}; content type={content_type}; "
-            f"entries={entry_count}; first entry length={first_entry_length}; "
-            f"invalid MD5 entries={invalid_md5_entries})"
+            f"(valid rows={len(hashes)}; malformed rows={malformed_rows})"
         )
 
 

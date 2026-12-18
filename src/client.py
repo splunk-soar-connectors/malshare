@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import json
+import re
 from html.parser import HTMLParser
 
 import requests
@@ -19,6 +20,8 @@ import requests
 
 BASE_URL = "https://malshare.com/api.php?"
 REQUEST_TIMEOUT_SECONDS = 30
+_RAW_HASH_ROW_LENGTHS = {1: (32,), 3: (32, 40, 64)}
+_HTML_MARKUP = re.compile(r"</?[a-z][^<>\r\n]*>|<!doctype\s+html\b|<!--", re.I)
 
 
 class MalshareError(Exception):
@@ -98,8 +101,8 @@ def parse_response(response: requests.Response, action: str) -> object:
             return None
         if action == "getfile":
             return response.content
-        if action in {"getlistraw", "type"}:
-            if action == "type" and response.text[:1] in {"{", "["}:
+        if action == "type":
+            if response.text[:1] in {"{", "["}:
                 try:
                     return json.loads(response.text)
                 except json.JSONDecodeError:
@@ -156,9 +159,40 @@ def parse_response(response: requests.Response, action: str) -> object:
     )
 
 
-def is_md5_hash(value: object) -> bool:
+def is_hex_digest(value: object, length: int) -> bool:
     return (
         isinstance(value, str)
-        and len(value) == 32
+        and len(value) == length
         and all(character in "0123456789abcdefABCDEF" for character in value)
     )
+
+
+def parse_raw_hash_list(body: str, *, status_code: int) -> tuple[list[str], int]:
+    """Return one MD5 per valid feed row and the number of malformed rows."""
+    if status_code != 200:
+        raise MalshareError(f"Did not receive expected hash list (HTTP {status_code})")
+
+    # MalShare also serves the plain-text feed with a text/html header.
+    if _HTML_MARKUP.search(body):
+        raise MalshareError("Did not receive expected hash list (HTML response body)")
+
+    hashes = []
+    malformed_rows = 0
+    for line in body.splitlines():
+        columns = line.split()
+        if not columns:
+            continue
+        lengths = _RAW_HASH_ROW_LENGTHS.get(len(columns))
+        if lengths is None or not all(
+            is_hex_digest(column, length)
+            for column, length in zip(columns, lengths, strict=True)
+        ):
+            malformed_rows += 1
+            continue
+        hashes.append(columns[0])
+
+    if not hashes:
+        raise MalshareError(
+            f"Did not receive expected hash list (malformed rows={malformed_rows})"
+        )
+    return hashes, malformed_rows
