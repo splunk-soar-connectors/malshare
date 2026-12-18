@@ -36,8 +36,6 @@ dev = [
 url = "https://pypi.python.org/simple"
 
 [tool.uv]
-# Keep NOTICE generation deterministic until pip-licenses fixes license file selection.
-constraint-dependencies = ["pip-licenses<6"]
 environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'",
     "sys_platform == 'linux' and platform_machine == 'aarch64' and python_version == '3.13'",
