@@ -102,14 +102,15 @@ def parse_response(response: requests.Response, action: str) -> object:
         if action == "getfile":
             return response.content
         if action == "type":
-            if response.text[:1] in {"{", "["}:
+            body = response.text
+            if body.lstrip().startswith(("{", "[")):
                 try:
-                    return json.loads(response.text)
+                    return json.loads(body)
                 except json.JSONDecodeError:
                     raise MalshareError(
                         "Could not decode the response from MalShare"
                     ) from None
-            entries = response.text.split()
+            entries = body.split()
             if entries:
                 return entries
             raise MalshareError("Did not receive the expected MD5 hash list")
