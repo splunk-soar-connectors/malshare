@@ -1,7 +1,7 @@
 # MalShare
 
 Publisher: Splunk <br>
-Connector Version: 2.1.12 <br>
+Connector Version: 3.0.0 <br>
 Product Vendor: MalShare <br>
 Product Name: MalShare <br>
 Minimum Product Version: 7.0.0
