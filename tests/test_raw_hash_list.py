@@ -15,7 +15,6 @@ import pytest
 
 from src.client import MalshareError, parse_raw_hash_list
 
-
 MD5 = "a" * 32
 OTHER_MD5 = "B" * 32
 SHA1 = "c" * 40

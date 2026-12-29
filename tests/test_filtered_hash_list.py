@@ -20,7 +20,6 @@ from soar_sdk.exceptions import ActionFailure
 from src.actions.list_hashes import _parse_filtered_entries
 from src.client import parse_response
 
-
 MD5 = "a" * 32
 LATER_MD5 = "b" * 32
 SHA1 = "c" * 40

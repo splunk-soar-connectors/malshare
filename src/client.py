@@ -17,7 +17,6 @@ from html.parser import HTMLParser
 
 import requests
 
-
 BASE_URL = "https://malshare.com/api.php?"
 REQUEST_TIMEOUT_SECONDS = 30
 _RAW_HASH_ROW_LENGTHS = {1: (32,), 3: (32, 40, 64)}
