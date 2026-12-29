@@ -64,9 +64,7 @@ def request(
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
     except Exception as error:
-        raise MalshareError(
-            f"Error connecting to server: {type(error).__name__}"
-        ) from None
+        raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
 
 
 def request_api(
@@ -90,9 +88,7 @@ def request_api(
             verify=verify_ssl,
         )
     except requests.RequestException as error:
-        raise MalshareError(
-            f"Error connecting to server: {type(error).__name__}"
-        ) from None
+        raise MalshareError(f"Error connecting to server: {type(error).__name__}") from None
 
 
 def parse_response(response: requests.Response, action: str) -> object:
@@ -107,9 +103,7 @@ def parse_response(response: requests.Response, action: str) -> object:
                 try:
                     return json.loads(body)
                 except json.JSONDecodeError:
-                    raise MalshareError(
-                        "Could not decode the response from MalShare"
-                    ) from None
+                    raise MalshareError("Could not decode the response from MalShare") from None
             entries = body.split()
             if entries:
                 return entries
@@ -123,9 +117,7 @@ def parse_response(response: requests.Response, action: str) -> object:
             try:
                 return json.loads(response.text)
             except json.JSONDecodeError:
-                raise MalshareError(
-                    "Could not decode the response from MalShare"
-                ) from None
+                raise MalshareError("Could not decode the response from MalShare") from None
         if action == "getsourcesraw":
             if not response.text:
                 return []
@@ -137,10 +129,7 @@ def parse_response(response: requests.Response, action: str) -> object:
         try:
             parser.feed(response.text)
             error_text = "\n".join(
-                line.strip()
-                for part in parser.parts
-                for line in part.splitlines()
-                if line.strip()
+                line.strip() for part in parser.parts for line in part.splitlines() if line.strip()
             )
         except Exception:
             error_text = "Cannot parse error details"
@@ -185,15 +174,12 @@ def parse_raw_hash_list(body: str, *, status_code: int) -> tuple[list[str], int]
             continue
         lengths = _RAW_HASH_ROW_LENGTHS.get(len(columns))
         if lengths is None or not all(
-            is_hex_digest(column, length)
-            for column, length in zip(columns, lengths, strict=True)
+            is_hex_digest(column, length) for column, length in zip(columns, lengths, strict=True)
         ):
             malformed_rows += 1
             continue
         hashes.append(columns[0])
 
     if not hashes:
-        raise MalshareError(
-            f"Did not receive expected hash list (malformed rows={malformed_rows})"
-        )
+        raise MalshareError(f"Did not receive expected hash list (malformed rows={malformed_rows})")
     return hashes, malformed_rows

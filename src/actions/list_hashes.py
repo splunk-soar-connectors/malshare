@@ -68,17 +68,14 @@ def _parse_filtered_entries(entries: object) -> tuple[list[ListHashesOutput], in
         elif isinstance(entry, dict):
             # Normalize typed hashes to top-level fields supported by the SDK.
             nested_hashes = entry.get("md5")
-            values = (
-                {**entry, **nested_hashes} if isinstance(nested_hashes, dict) else entry
-            )
+            values = {**entry, **nested_hashes} if isinstance(nested_hashes, dict) else entry
             normalized = {key: values[key] for key in _HASH_LENGTHS if key in values}
         else:
             invalid_count += 1
             continue
 
         if not normalized or any(
-            not is_hex_digest(value, _HASH_LENGTHS[key])
-            for key, value in normalized.items()
+            not is_hex_digest(value, _HASH_LENGTHS[key]) for key, value in normalized.items()
         ):
             invalid_count += 1
             continue
@@ -89,16 +86,12 @@ def _parse_filtered_entries(entries: object) -> tuple[list[ListHashesOutput], in
     return output, invalid_count
 
 
-def list_hashes(
-    params: ListHashesParams, soar: SOARClient, asset: Asset
-) -> list[ListHashesOutput]:
+def list_hashes(params: ListHashesParams, soar: SOARClient, asset: Asset) -> list[ListHashesOutput]:
     soar.set_message("")
     try:
         if params.file_type:
             response = request("type", asset.api_key, [("type", params.file_type)])
-            output, invalid_count = _parse_filtered_entries(
-                parse_response(response, "type")
-            )
+            output, invalid_count = _parse_filtered_entries(parse_response(response, "type"))
         else:
             response = request("getlistraw", asset.api_key)
             hashes, invalid_count = parse_raw_hash_list(

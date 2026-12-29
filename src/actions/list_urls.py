@@ -36,9 +36,7 @@ class ListUrlsSummary(ActionOutput):
     source_count: int = OutputField(example_values=[862, 0])
 
 
-def list_urls(
-    params: ListUrlsParams, soar: SOARClient, asset: Asset
-) -> list[ListUrlsOutput]:
+def list_urls(params: ListUrlsParams, soar: SOARClient, asset: Asset) -> list[ListUrlsOutput]:
     soar.set_message("")
     try:
         response = request("getsourcesraw", asset.api_key)

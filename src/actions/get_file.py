@@ -102,9 +102,7 @@ def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOu
             soar.set_summary(GetFileSummary(file_found=False))
             soar.set_message("Sample not found by hash")
             return GetFileOutput(file_found=False, name=params.hash)
-        raise ActionFailure(
-            "Downloaded content does not match the requested sample hash"
-        )
+        raise ActionFailure("Downloaded content does not match the requested sample hash")
 
     try:
         vault_id = soar.vault.create_attachment(
@@ -114,11 +112,7 @@ def get_file(params: GetFileParams, soar: SOARClient, asset: Asset) -> GetFileOu
         )
     except Exception as error:
         reason = _safe_vault_error_detail(error, asset.api_key, params.hash)
-        raise ActionFailure(
-            f"Unable to add downloaded file to the SOAR vault: {reason}"
-        ) from None
+        raise ActionFailure(f"Unable to add downloaded file to the SOAR vault: {reason}") from None
 
-    soar.set_summary(
-        GetFileSummary(file_found=True, vault_id=vault_id, name=params.hash)
-    )
+    soar.set_summary(GetFileSummary(file_found=True, vault_id=vault_id, name=params.hash))
     return GetFileOutput(file_found=True, vault_id=vault_id, name=params.hash)

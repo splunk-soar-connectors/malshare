@@ -43,8 +43,7 @@ def _parse_headers(headers: str | None) -> dict[str, str]:
     except json.JSONDecodeError:
         raise ActionFailure("Invalid JSON headers") from None
     if not isinstance(parsed, dict) or any(
-        not isinstance(key, str) or not isinstance(value, str)
-        for key, value in parsed.items()
+        not isinstance(key, str) or not isinstance(value, str) for key, value in parsed.items()
     ):
         raise ActionFailure("Headers must be a JSON object of string values")
     return parsed
@@ -122,6 +121,4 @@ def make_request(params: MalshareMakeRequestParams, asset: Asset) -> MakeRequest
     except MalshareError as error:
         raise ActionFailure(str(error)) from None
 
-    return MakeRequestOutput(
-        status_code=response.status_code, response_body=response.text
-    )
+    return MakeRequestOutput(status_code=response.status_code, response_body=response.text)
